@@ -136,7 +136,12 @@ export function getSalesRepository(restaurantId: string) {
           const detail = await catalogRepository.getItemDetail(itemId);
           const unitCost = Number(detail?.costs.total ?? "0");
           costByItemId.set(itemId, Number.isFinite(unitCost) ? unitCost : 0);
-          hasCostDataByItemId.set(itemId, detail?.fichaStatus != null);
+          // Ficha ativa com custo exatamente 0 tambem e "custo desconhecido": os
+          // ingredientes nao tem preco de compra (item_compra) e a engine soma
+          // zero. Sem este guard a margem sai 100% falsa (casos reais: Feijoada
+          // mini, Porcao frango empanado...). Ficha em rascunho tambem nao conta -
+          // ainda nao e a ficha valida do item.
+          hasCostDataByItemId.set(itemId, detail?.fichaStatus === "ativa" && unitCost > 0);
         })
       );
 

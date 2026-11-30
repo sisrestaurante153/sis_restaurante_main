@@ -49,6 +49,13 @@ export function VincularFichaDialog({ open, item, onClose, onSearchInstead }: Vi
               A ficha escolhida sera vinculada a este item exatamente como esta (ingredientes e rendimento nao sao
               alterados).
             </Typography>
+            {selected?.ownerSalesCount ? (
+              <Alert severity="warning">
+                Esta ficha hoje pertence a &quot;{selected.ownerItemName}&quot;, que tem {selected.ownerSalesCount}{" "}
+                {selected.ownerSalesCount === 1 ? "venda" : "vendas"}. Ao vincular, esse item fica sem ficha e volta
+                para esta lista.
+              </Alert>
+            ) : null}
             {selected?.usedAsIngredientCount ? (
               <Alert severity="warning">
                 Essa ficha e usada como ingrediente em {selected.usedAsIngredientCount}{" "}

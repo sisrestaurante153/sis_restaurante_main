@@ -88,6 +88,13 @@ export function SearchFichaDialog({ open, item, allFichas, onClose }: SearchFich
                 Vincular a ficha de <strong>{selected.itemName}</strong> a este item, exatamente como ela esta
                 (ingredientes e custo nao sao recalculados).
               </Typography>
+              {selected.ownerSalesCount > 0 ? (
+                <Alert severity="warning">
+                  Esta ficha hoje pertence a &quot;{selected.ownerItemName}&quot;, que tem {selected.ownerSalesCount}{" "}
+                  {selected.ownerSalesCount === 1 ? "venda" : "vendas"}. Ao vincular, esse item fica sem ficha e volta
+                  para a lista de pendentes.
+                </Alert>
+              ) : null}
               {selected.usedAsIngredientCount > 0 ? (
                 <Alert severity="warning">
                   Essa ficha e usada como ingrediente em {selected.usedAsIngredientCount}{" "}

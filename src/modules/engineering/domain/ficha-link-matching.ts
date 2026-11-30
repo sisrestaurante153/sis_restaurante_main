@@ -13,11 +13,16 @@ export interface FichaCandidateSource {
   itemId: string;
   itemName: string;
   fichaId: string;
+  // Nome do item que hoje e dono da ficha (nm_item, nao o nome de exibicao).
+  ownerItemName?: string;
 }
 
 export interface FichaCandidate extends FichaCandidateSource {
   score: number;
   strength: MatchStrength;
+  // Vendas registradas do item dono da ficha: vincular MOVE a ficha, entao se
+  // o dono tambem vende ele fica sem ficha e volta para a lista de pendentes.
+  ownerSalesCount?: number;
   // Quantas outras fichas usam este item como ingrediente - preenchido pelo
   // repositorio (ficha-link-repository.ts), nao calculado aqui.
   usedAsIngredientCount?: number;

@@ -68,9 +68,16 @@ export async function listPendingFichaItems(restaurantId: string): Promise<Pendi
       return {
         itemId: item.cd_item,
         itemName: displayName && displayName.length > 0 ? displayName : item.nm_item,
+        ownerItemName: item.nm_item,
         fichaId: item.fichasResultantes[0].cd_ficha_tecnica
       };
     });
+
+  const salesByOwnerId = await countSalesByItem(
+    prisma,
+    restaurantId,
+    candidateSources.map((candidate) => candidate.itemId)
+  );
 
   // Quantas fichas usam cada item candidato como ingrediente - exibido como
   // aviso antes de reatribuir (vincular nao clona, entao reatribuir uma
@@ -91,15 +98,31 @@ export async function listPendingFichaItems(restaurantId: string): Promise<Pendi
     itemType: item.tp_item,
     candidates: rankFichaCandidates(item.nm_item, candidateSources).map((candidate) => ({
       ...candidate,
-      usedAsIngredientCount: usageByItemId.get(candidate.itemId) ?? 0
+      usedAsIngredientCount: usageByItemId.get(candidate.itemId) ?? 0,
+      ownerSalesCount: salesByOwnerId.get(candidate.itemId) ?? 0
     }))
   }));
+}
+
+async function countSalesByItem(
+  prisma: NonNullable<ReturnType<typeof getPrismaClient>>,
+  restaurantId: string,
+  itemIds: string[]
+) {
+  const rows = await prisma.venda.groupBy({
+    by: ["cd_item"],
+    where: { cd_restaurante: restaurantId, cd_item: { in: itemIds } },
+    _count: { _all: true }
+  });
+  return new Map(rows.map((row) => [row.cd_item, row._count._all]));
 }
 
 export interface SearchableFicha {
   fichaId: string;
   itemId: string;
   itemName: string;
+  ownerItemName: string;
+  ownerSalesCount: number;
   usedAsIngredientCount: number;
 }
 
@@ -127,6 +150,7 @@ export async function listAllFichasForSearch(restaurantId: string): Promise<Sear
     _count: { cd_item_componente: true }
   });
   const usageByItemId = new Map(usageCounts.map((row) => [row.cd_item_componente, row._count.cd_item_componente]));
+  const salesByOwnerId = await countSalesByItem(prisma, restaurantId, itemIds);
 
   return fichas.map((f) => {
     const displayName = f.nm_exibicao?.trim();
@@ -136,6 +160,8 @@ export async function listAllFichasForSearch(restaurantId: string): Promise<Sear
       // Nome de exibicao da ficha quando existe e diverge do item - ver
       // comentario em listPendingFichaItems sobre o mesmo problema.
       itemName: displayName && displayName.length > 0 ? displayName : f.itemResultante.nm_item,
+      ownerItemName: f.itemResultante.nm_item,
+      ownerSalesCount: salesByOwnerId.get(f.itemResultante.cd_item) ?? 0,
       usedAsIngredientCount: usageByItemId.get(f.itemResultante.cd_item) ?? 0
     };
   });
