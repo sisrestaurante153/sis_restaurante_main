@@ -33,7 +33,10 @@ export async function listPendingFichaItems(restaurantId: string): Promise<Pendi
         sn_ativo: true,
         tp_item: { in: [...SELLABLE_TYPES] },
         fichasResultantes: { none: { tp_status: "ativa" } },
-        vendas: { some: {} }
+        vendas: { some: {} },
+        // Combos de refrigerante 350ml (ex: BrigoCola, PudiCola) nao tem ficha
+        // propria para vincular - pedido do cliente (2026-12-01).
+        NOT: { nm_item: { contains: "refrigerante 350ml", mode: "insensitive" } }
       },
       select: { cd_item: true, nm_item: true, tp_item: true },
       orderBy: { nm_item: "asc" }

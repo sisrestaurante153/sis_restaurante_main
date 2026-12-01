@@ -25,14 +25,23 @@ interface SearchFichaDialogProps {
   onClose: () => void;
 }
 
-export function SearchFichaDialog({ open, item, allFichas, onClose }: SearchFichaDialogProps) {
+export function SearchFichaDialog({
+  open,
+  item,
+  allFichas,
+  onClose
+}: SearchFichaDialogProps) {
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<SearchableFicha | null>(null);
 
   const results = useMemo(() => {
     const normalizedQuery = normalizeForMatch(query);
     if (!normalizedQuery) return allFichas.slice(0, 50);
-    return allFichas.filter((ficha) => normalizeForMatch(ficha.itemName).includes(normalizedQuery)).slice(0, 50);
+    return allFichas
+      .filter((ficha) =>
+        normalizeForMatch(ficha.itemName).includes(normalizedQuery)
+      )
+      .slice(0, 50);
   }, [query, allFichas]);
 
   function handleClose() {
@@ -58,14 +67,25 @@ export function SearchFichaDialog({ open, item, allFichas, onClose }: SearchFich
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
               />
-              <List dense disablePadding sx={{ maxHeight: 360, overflowY: "auto" }}>
+              <List
+                dense
+                disablePadding
+                sx={{ maxHeight: 360, overflowY: "auto" }}
+              >
                 {results.map((ficha) => (
-                  <ListItemButton key={ficha.fichaId} onClick={() => setSelected(ficha)}>
+                  <ListItemButton
+                    key={ficha.fichaId}
+                    onClick={() => setSelected(ficha)}
+                  >
                     <ListItemText primary={ficha.itemName} />
                   </ListItemButton>
                 ))}
                 {results.length === 0 ? (
-                  <Typography variant="body2" color="text.secondary" sx={{ px: 2, py: 1 }}>
+                  <Typography
+                    variant="body2"
+                    color="text.secondary"
+                    sx={{ px: 2, py: 1 }}
+                  >
                     Nenhuma ficha encontrada.
                   </Typography>
                 ) : null}
@@ -85,21 +105,29 @@ export function SearchFichaDialog({ open, item, allFichas, onClose }: SearchFich
           <DialogContent dividers>
             <Stack spacing={2}>
               <Typography variant="body2">
-                Vincular a ficha de <strong>{selected.itemName}</strong> a este item, exatamente como ela esta
-                (ingredientes e custo nao sao recalculados).
+                Vincular a ficha de <strong>{selected.itemName}</strong> a este
+                item, exatamente como ela esta (ingredientes e custo nao sao
+                recalculados).
               </Typography>
-              {selected.ownerSalesCount > 0 ? (
-                <Alert severity="warning">
-                  Esta ficha hoje pertence a &quot;{selected.ownerItemName}&quot;, que tem {selected.ownerSalesCount}{" "}
-                  {selected.ownerSalesCount === 1 ? "venda" : "vendas"}. Ao vincular, esse item fica sem ficha e volta
-                  para a lista de pendentes.
-                </Alert>
-              ) : null}
+              <Alert severity="warning">
+                Esta ficha já está vinculada ao item &quot;
+                {selected.ownerItemName}&quot;
+                {selected.ownerSalesCount > 0
+                  ? `, que tem ${selected.ownerSalesCount} ${selected.ownerSalesCount === 1 ? "venda" : "vendas"}`
+                  : ""}
+                . Ao confirmar, ela sai de lá e passa para este item; &quot;
+                {selected.ownerItemName}&quot; fica sem ficha e volta para a
+                lista de pendentes.
+              </Alert>
               {selected.usedAsIngredientCount > 0 ? (
                 <Alert severity="warning">
-                  Essa ficha e usada como ingrediente em {selected.usedAsIngredientCount}{" "}
-                  {selected.usedAsIngredientCount === 1 ? "outra receita" : "outras receitas"}. Vincular aqui nao
-                  move nem clona a ficha - essas receitas passam a depender deste item junto.
+                  Essa ficha e usada como ingrediente em{" "}
+                  {selected.usedAsIngredientCount}{" "}
+                  {selected.usedAsIngredientCount === 1
+                    ? "outra receita"
+                    : "outras receitas"}
+                  . Vincular aqui nao move nem clona a ficha - essas receitas
+                  passam a depender deste item junto.
                 </Alert>
               ) : null}
             </Stack>
@@ -108,8 +136,8 @@ export function SearchFichaDialog({ open, item, allFichas, onClose }: SearchFich
             <Button variant="outlined" onClick={() => setSelected(null)}>
               Voltar
             </Button>
-            <Button type="submit" variant="contained">
-              Vincular
+            <Button type="submit" variant="contained" color="warning">
+              Confirmar vínculo
             </Button>
           </DialogActions>
         </form>
