@@ -104,8 +104,15 @@ export function MenuEngineeringMatrix({ rows }: { rows: FinancialReturnRow[] }) 
   // Itens sem ficha tecnica nao tem margem real calculada (custo desconhecido,
   // nao zero) — entram na matriz apenas se tiverem custo, senao a mediana de
   // margem fica artificialmente puxada pra cima por um monte de "100%" falso.
-  const classifiableRows = useMemo(() => rows.filter((row) => row.hasCostData), [rows]);
-  const missingCostCount = rows.length - classifiableRows.length;
+  const costedRows = useMemo(() => rows.filter((row) => row.hasCostData), [rows]);
+  // Custo unitario maior que o preco de venda (margem negativa) nos dados reais
+  // da Titan foi sempre ficha em escala de lote (custo 5-25x o preco), nunca
+  // prejuizo de verdade - classificar esses itens como "Abacaxi" mandaria o
+  // cliente tirar do cardapio um prato por causa de ficha mal configurada.
+  // Ficam fora da matriz, listados em "Revisar ficha".
+  const suspectRows = useMemo(() => costedRows.filter((row) => row.marginTotal < 0), [costedRows]);
+  const classifiableRows = useMemo(() => costedRows.filter((row) => row.marginTotal >= 0), [costedRows]);
+  const missingCostCount = rows.length - costedRows.length;
 
   const { qtyMedian, marginMedian, grouped } = useMemo(() => {
     const qtyMedian = median(classifiableRows.map((r) => r.quantitySold));
@@ -155,6 +162,47 @@ export function MenuEngineeringMatrix({ rows }: { rows: FinancialReturnRow[] }) 
         <QuadrantCard quadrant="baixo_alta" rows={grouped.baixo_alta} />
         <QuadrantCard quadrant="baixo_baixa" rows={grouped.baixo_baixa} />
       </Box>
+      {suspectRows.length > 0 ? (
+        <Box sx={{ border: `0.5px solid ${BORDER}`, borderRadius: 2, overflow: "hidden", mt: 2 }}>
+          <Box sx={{ bgcolor: "#F4F4F2", px: 2, py: 1.5, borderBottom: `0.5px solid ${BORDER}` }}>
+            <Typography sx={{ fontSize: 13.5, fontWeight: 700, color: "#5F5E5A" }}>
+              Revisar ficha ({suspectRows.length})
+            </Typography>
+            <Typography sx={{ fontSize: 11.5, color: "#5F5E5A" }}>
+              Custo por unidade maior que o preço de venda — provavelmente a ficha está em escala de lote (falta
+              dividir por porção). Não entram na matriz até a ficha ser corrigida.
+            </Typography>
+          </Box>
+          <Table size="small">
+            <TableHead>
+              <TableRow sx={{ "& th": { bgcolor: BG, fontSize: 11, fontWeight: 600, color: "#5F5E5A" } }}>
+                <TableCell>Item</TableCell>
+                <TableCell align="right">Qtde</TableCell>
+                <TableCell align="right">Preço médio</TableCell>
+                <TableCell align="right">Custo un.</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {[...suspectRows]
+                .sort((a, b) => b.quantitySold - a.quantitySold)
+                .map((row) => (
+                  <TableRow key={row.itemId}>
+                    <TableCell sx={{ fontSize: 12.5 }}>{row.itemName}</TableCell>
+                    <TableCell align="right" sx={{ fontSize: 12.5 }}>
+                      {row.quantitySold.toLocaleString("pt-BR")}
+                    </TableCell>
+                    <TableCell align="right" sx={{ fontSize: 12.5 }}>
+                      {(row.revenueTotal / row.quantitySold).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                    </TableCell>
+                    <TableCell align="right" sx={{ fontSize: 12.5 }}>
+                      {(row.costTotal / row.quantitySold).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                    </TableCell>
+                  </TableRow>
+                ))}
+            </TableBody>
+          </Table>
+        </Box>
+      ) : null}
     </Box>
   );
 }
